@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>公民 演習クエスト</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700&display=swap');
+  
+  :root {
+    --primary: #4a90e2;
+    --secondary: #f39c12;
+    --success: #2ecc71;
+    --danger: #e74c3c;
+    --bg: #f0f4f8;
+    --text: #333;
+  }
+
+  body {
+    font-family: 'M PLUS Rounded 1c', sans-serif;
+    background: linear-gradient(135deg, #a1c4fd 0%, #c2e9fb 100%);
+    color: var(--text);
+    margin: 0;
+    padding: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+  }
+
+  #game-container {
+    background: white;
+    width: 95%;
+    max-width: 600px;
+    border-radius: 20px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+    overflow: hidden;
+    position: relative;
+    padding: 25px;
+    box-sizing: border-box;
+  }
+
+  .screen {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  .screen.active {
+    display: flex;
+  }
+
+  h1 {
+    color: var(--primary);
+    font-size: 28px;
+    margin-bottom: 15px;
+  }
+  
+  p {
+    font-size: 16px;
+    line-height: 1.6;
+    margin-bottom: 25px;
+  }
+
+  .btn {
+    background: var(--primary);
+    color: white;
+    border: none;
+    padding: 15px 30px;
+    font-size: 18px;
+    border-radius: 50px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: inherit;
+    font-weight: bold;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+  }
+  .btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 12px rgba(0,0,0,0.2);
+  }
+  .btn:active {
+    transform: translateY(2px);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  }
+  
+  .option-btn {
+    background: #f8f9fa;
+    color: var(--text);
+    border: 2px solid #e9ecef;
+    width: 100%;
+    text-align: left;
+    margin: 8px 0;
+    padding: 15px 20px;
+    border-radius: 12px;
+    font-size: 16px;
+    box-shadow: none;
+  }
+  .option-btn:hover {
+    background: #e9ecef;
+    transform: none;
+    border-color: #d1d8e0;
+  }
+
+  #progress-bar-container {
+    width: 100%;
+    height: 12px;
+    background: #eee;
+    border-radius: 6px;
+    margin-bottom: 20px;
+    overflow: hidden;
+  }
+  #progress-bar {
+    height: 100%;
+    background: var(--success);
+    width: 0%;
+    transition: width 0.3s ease;
+  }
+
+  #question-header {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    font-weight: bold;
+    color: #7f8c8d;
+    margin-bottom: 15px;
+    font-size: 15px;
+  }
+
+  #question-text {
+    font-size: 17px;
+    line-height: 1.7;
+    margin-bottom: 25px;
+    text-align: left;
+    width: 100%;
+    white-space: pre-wrap;
+    font-weight: bold;
+    color: #2c3e50;
+  }
+
+  #options-container, #input-container {
+    width: 100%;
+  }
+
+  #answer-input {
+    width: 100%;
+    padding: 15px;
+    font-size: 18px;
+    border: 2px solid #bdc3c7;
+    border-radius: 10px;
+    margin-bottom: 15px;
+    font-family: inherit;
+    box-sizing: border-box;
+    text-align: center;
+  }
+  #answer-input:focus {
+    outline: none;
+    border-color: var(--primary);
+  }
+
+  #feedback-overlay {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(255,255,255,0.95);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    z-index: 10;
+  }
+  #feedback-icon {
+    font-size: 100px;
+    margin-bottom: 10px;
+  }
+  #feedback-message {
+    font-size: 28px;
+    font-weight: bold;
+    margin-bottom: 15px;
+  }
+  #correct-answer-display {
+    font-size: 18px;
+    color: #34495e;
+    font-weight: bold;
+  }
+  
+  .correct { color: var(--success); }
+  .incorrect { color: var(--danger); }
+
+  @keyframes popIn {
+    0% { transform: scale(0.5); opacity: 0; }
+    70% { transform: scale(1.2); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .pop {
+    animation: popIn 0.4s ease-out forwards;
+  }
+
+  .result-score {
+    font-size: 56px;
+    font-weight: bold;
+    color: var(--primary);
+    margin: 20px 0;
+  }
+</style>
+</head>
+<body>
+
+<div id="game-container">
+  <!-- タイトル画面 -->
+  <div id="title-screen" class="screen active">
+    <h1>🏛️ 公民 演習クエスト</h1>
+    <p>日本国憲法の条文穴埋めや、安全保障の年表、基本的人権に関する演習問題が全60問！<br>満点を目指して挑戦しよう。</p>
+    <button class="btn" onclick="startGame()">ゲームスタート</button>
+  </div>
+
+  <!-- クイズ画面 -->
+  <div id="quiz-screen" class="screen">
+    <div id="progress-bar-container"><div id="progress-bar"></div></div>
+    <div id="question-header">
+      <span id="q-number"></span>
+      <span id="score-display"></span>
+    </div>
+    <div id="question-text"></div>
+    
+    <div id="options-container"></div>
+    
+    <div id="input-container">
+      <input type="text" id="answer-input" placeholder="ここに入力..." autocomplete="off">
+      <button class="btn" onclick="submitInput()" style="width:100%; margin-top:5px;">回答する</button>
+    </div>
+  </div>
+
+  <!-- 結果画面 -->
+  <div id="result-screen" class="screen">
+    <h1>結果発表</h1>
+    <div class="result-score" id="final-score"></div>
+    <p id="result-comment"></p>
+    <button class="btn" onclick="startGame()">もう一度プレイ</button>
+  </div>
+
+  <!-- フィードバック（正解・不正解アニメ） -->
+  <div id="feedback-overlay">
+    <div id="feedback-icon"></div>
+    <div id="feedback-message"></div>
+    <div id="correct-answer-display"></div>
+  </div>
+</div>
+
+<script>
+const quizData = [
+  // 憲法前文
+  { type: "choice", text: "日本国憲法前文：「…諸国民との協和による成果と、わが国全土にわたつて自由のもたらす恵沢を確保し、（　　）によつて再び戦争の惨禍が起ることのないやうにすることを決意し…」", options: ["政府の行為", "平和への願い", "民主主義", "国際協調"], answer: "政府の行為" },
+  { type: "input", text: "日本国憲法前文：「…ここに主権が国民に存することを宣言し、この憲法を確定する。…日本国民は、恒久の（　　）を念願し…」\n※漢字2文字で答えよ", answers: ["平和"] },
+  { type: "input", text: "日本国憲法前文：「平和を愛する諸国民の公正と信義に信頼して、われらの安全と（　　）を保持しようと決意した。」\n※漢字2文字で答えよ", answers: ["生存"] },
+  { type: "choice", text: "日本国憲法前文：「われらは、平和を維持し、（　　）と隷従、圧迫と偏狭を地上から永遠に除去しようと努めてゐる国際社会において、名誉ある地位を占めたいと思ふ。」", options: ["専制", "独裁", "貧困", "恐怖"], answer: "専制" },
+  { type: "input", text: "日本国憲法前文：「われらは、全世界の国民が、ひとしく（　　）と欠乏から免かれ、平和のうちに生存する権利を有することを確認する。」\n※漢字2文字で答えよ", answers: ["恐怖"] },
+  
+  // 9条
+  { type: "choice", text: "第9条第1項：「日本国民は、正義と秩序を基調とする国際平和を誠実に希求し、（　　）の発動たる戦争と、武力による威嚇又は武力の行使は、国際紛争を解決する手段としては、永久にこれを放棄する。」", options: ["国権", "主権", "政府", "国民"], answer: "国権" },
+  { type: "input", text: "第9条第1項：「…武力による（　　）又は武力の行使は、国際紛争を解決する手段としては、永久にこれを放棄する。」\n※漢字2文字で答えよ", answers: ["威嚇"] },
+  { type: "input", text: "第9条第1項：「…国際紛争を解決する手段としては、永久にこれを（　　）する。」\n※漢字2文字で答えよ", answers: ["放棄"] },
+  { type: "choice", text: "第9条第2項：「前項の目的を達するため、陸海空軍その他の（　　）は、これを保持しない。」", options: ["戦力", "軍隊", "武力", "兵器"], answer: "戦力" },
+  { type: "input", text: "第9条第2項：「…国の（　　）は、これを認めない。」\n※漢字3文字で答えよ", answers: ["交戦権"] },
+  
+  // 66条
+  { type: "choice", text: "第66条第2項：「内閣総理大臣その他の国務大臣は、（　　）でなければならない。」", options: ["文民", "軍人", "貴族", "官僚"], answer: "文民" },
+  
+  // 14条
+  { type: "input", text: "第14条第1項：「すべて国民は、（　　）に平等であつて…」\n※漢字とひらがな5文字で答えよ", answers: ["法の下", "法のもと"] },
+  { type: "choice", text: "第14条第1項：「すべて国民は、法の下に平等であつて、（　　）、信条、性別、社会的身分又は門地により、政治的、経済的又は社会的関係において、差別されない。」", options: ["人種", "国籍", "年齢", "職業"], answer: "人種" },
+  { type: "input", text: "第14条第1項：「…人種、信条、（　　）、社会的身分又は門地により、…差別されない。」\n※漢字2文字で答えよ", answers: ["性別"] },
+  { type: "input", text: "第14条第1項：「…人種、信条、性別、社会的身分又は（　　）により、…差別されない。」\n※漢字2文字で『家柄』を意味する言葉", answers: ["門地"] },
+  
+  // 24条
+  { type: "choice", text: "第24条第1項：「婚姻は、（　　）のみに基いて成立し…」", options: ["両性の合意", "親の同意", "戸籍の届出", "裁判所の許可"], answer: "両性の合意" },
+  { type: "input", text: "第24条第1項：「夫婦が（　　）の権利を有することを基本として、相互の協力により、維持されなければならない。」\n※漢字2文字で答えよ", answers: ["同等"] },
+  { type: "choice", text: "第24条第2項：「配偶者の選択、財産権、相続、住居の選定、離婚並びに婚姻及び家族に関するその他の事項に関しては、法律は、個人の尊厳と（　　）に立脚して、制定されなければならない。」", options: ["両性の本質的平等", "家制度の維持", "伝統的価値観", "夫婦の協力"], answer: "両性の本質的平等" },
+  
+  // 自由権
+  { type: "input", text: "第19条：「（　　）及び良心の自由は、これを侵してはならない。」\n※漢字2文字で答えよ", answers: ["思想"] },
+  { type: "choice", text: "第20条第1項：「（　　）の自由は、何人に対してもこれを保障する。いかなる宗教団体も、国から特権を受け、又は政治上の権力を行使してはならない。」", options: ["信教", "信仰", "思想", "表現"], answer: "信教" },
+  { type: "input", text: "第20条第2項：「何人も、宗教上の行為、祝典、儀式又は行事に参加することを（　　）されない。」\n※漢字2文字で答えよ", answers: ["強制"] },
+  { type: "choice", text: "第20条第3項：「国及びその機関は、宗教教育その他いかなる（　　）もしてはならない。」", options: ["宗教的活動", "政治的活動", "経済的活動", "文化的活動"], answer: "宗教的活動" },
+  { type: "input", text: "第21条第1項：「集会、（　　）及び言論、出版その他一切の表現の自由は、これを保障する。」\n※漢字2文字で答えよ", answers: ["結社"] },
+  { type: "choice", text: "第21条第2項：「（　　）は、これをしてはならない。通信の秘密は、これを侵してはならない。」", options: ["検閲", "盗聴", "差押え", "監視"], answer: "検閲" },
+  { type: "input", text: "第22条第1項：「何人も、公共の福祉に反しない限り、（　　）、移転及び職業選択の自由を有する。」\n※漢字2文字で答えよ", answers: ["居住"] },
+  { type: "choice", text: "第23条：「（　　）の自由は、これを保障する。」", options: ["学問", "研究", "教育", "思想"], answer: "学問" },
+  { type: "input", text: "第29条第1項：「（　　）は、これを侵してはならない。」\n※漢字3文字で答えよ", answers: ["財産権"] },
+  { type: "choice", text: "第29条第2項：「財産権の内容は、（　　）に適合するやうに、法律でこれを定める。」", options: ["公共の福祉", "国家の利益", "個人の自由", "市場の原理"], answer: "公共の福祉" },
+  { type: "input", text: "第29条第3項：「私有財産は、正当な（　　）の下に、これを公共のために用ひることができる。」\n※漢字2文字で答えよ", answers: ["補償"] },
+  
+  // 社会権
+  { type: "choice", text: "第25条第1項：「すべて国民は、（　　）的な最低限度の生活を営む権利を有する。」", options: ["健康で文化", "豊かで文化", "安全で安心", "自由で文化"], answer: "健康で文化" },
+  { type: "input", text: "第25条第1項：「すべて国民は、健康で文化的な（　　）の生活を営む権利を有する。」\n※漢字4文字で答えよ", answers: ["最低限度"] },
+  { type: "choice", text: "第26条第1項：「すべて国民は、法律の定めるところにより、その能力に応じて、ひとしく（　　）を受ける権利を有する。」", options: ["教育", "労働", "福祉", "医療"], answer: "教育" },
+  { type: "input", text: "第26条第2項：「すべて国民は、法律の定めるところにより、その保護する子女に普通教育を受けさせる（　　）を負ふ。」\n※漢字2文字で答えよ", answers: ["義務"] },
+  { type: "choice", text: "第27条第1項：「すべて国民は、（　　）の権利を有し、義務を負ふ。」", options: ["勤労", "納税", "教育", "生活"], answer: "勤労" },
+  { type: "input", text: "第28条：「勤労者の（　　）する権利及び団体交渉その他の団体行動をする権利は、これを保障する。」\n※漢字2文字で答えよ", answers: ["団結"] },
+  { type: "input", text: "第28条：「勤労者の団結する権利及び（　　）その他の団体行動をする権利は、これを保障する。」\n※漢字4文字で答えよ", answers: ["団体交渉"] },
+  
+  // 基本的人権を保障するための権利
+  { type: "choice", text: "第15条第1項：「公務員を選定し、及びこれを罷免することは、国民（　　）の権利である。」", options: ["固有", "当然", "絶対", "基本"], answer: "固有" },
+  { type: "input", text: "第15条第2項：「すべて公務員は、（　　）であつて、一部の奉仕者ではない。」\n※漢字6文字で答えよ", answers: ["全体の奉仕者"] },
+  { type: "choice", text: "第15条第3項：「公務員の選挙については、成年者による（　　）選挙を保障する。」", options: ["普通", "平等", "秘密", "直接"], answer: "普通" },
+  { type: "input", text: "第15条第4項：「すべて選挙における投票の（　　）は、これを侵してはならない。」\n※漢字2文字で答えよ", answers: ["秘密"] },
+  { type: "choice", text: "第16条：「何人も、損害の救済、公務員の罷免、法律、命令又は規則の制定、廃止又は改正その他の事項に関し、平穏に（　　）する権利を有し…」", options: ["請願", "訴訟", "抗議", "要求"], answer: "請願" },
+  { type: "input", text: "第17条：「何人も、公務員の不法行為により、損害を受けたときは、法律の定めるところにより、国又は公共団体に、その（　　）を求めることができる。」\n※漢字2文字で答えよ", answers: ["賠償"] },
+  { type: "choice", text: "第32条：「何人も、裁判所において（　　）権利を奪はれない。」", options: ["裁判を受ける", "弁護士を依頼する", "黙秘する", "公平な裁きを受ける"], answer: "裁判を受ける" },
+  
+  // 新しい人権
+  { type: "input", text: "第13条：「すべて国民は、（　　）として尊重される。」\n※漢字2文字で答えよ", answers: ["個人"] },
+  { type: "choice", text: "第13条：「生命、自由及び（　　）に対する国民の権利については、公共の福祉に反しない限り、立法その他の国政の上で、最大の尊重を必要とする。」", options: ["幸福追求", "財産保持", "平和的生存", "健康維持"], answer: "幸福追求" },
+  
+  // 安全保障の展開（年表）
+  { type: "choice", text: "1950年に北朝鮮と韓国の間で勃発し、日本での警察予備隊発足の契機となった戦争は？", options: ["朝鮮戦争", "ベトナム戦争", "中東戦争", "冷戦"], answer: "朝鮮戦争" },
+  { type: "input", text: "1950年に日本で発足した、自衛隊の前身である組織は「〇〇〇〇〇」？", answers: ["警察予備隊"] },
+  { type: "choice", text: "1951年、サンフランシスコ平和条約と同時に締結された、アメリカとの条約は？", options: ["日米安全保障条約", "日米修好通商条約", "日米和親条約", "日米地位協定"], answer: "日米安全保障条約" },
+  { type: "input", text: "1952年、警察予備隊は何に改組された？", answers: ["保安隊"] },
+  { type: "choice", text: "1954年、MSA協定によりアメリカと結び、戦力増強を約束して発足した組織は？", options: ["自衛隊", "国防軍", "警察予備隊", "保安隊"], answer: "自衛隊" },
+  { type: "input", text: "1959年、第一審で日米安全保障条約に違憲判決が出た事件は「〇〇事件」？\n※漢字2文字", answers: ["砂川"] },
+  { type: "choice", text: "砂川事件の最高裁判決で示された、「高度に政治性のある国家行為は司法審査になじまない」とする考え方は？", options: ["統治行為論", "事情判決", "司法消極主義", "合憲性推定の原則"], answer: "統治行為論" },
+  { type: "input", text: "1960年、新日米安全保障条約の改定に対する激しい反対運動が起こり、岸内閣が退陣した。この運動を何という？\n※漢字4文字", answers: ["安保闘争"] },
+  { type: "choice", text: "1967年に佐藤栄作内閣が示した「持たず、作らず、持ち込ませず」の原則を何という？", options: ["非核三原則", "武器輸出三原則", "平和三原則", "防衛三原則"], answer: "非核三原則" },
+  { type: "input", text: "1976年、三木内閣が定めた1年の防衛費の目安は「GNP比〇%枠」？\n※数字（半角または全角）で答えよ", answers: ["1", "１"] },
+  { type: "choice", text: "1991年、イラクがクウェートへ侵攻して始まった戦争で、日本が資金援助を行ったのは？", options: ["湾岸戦争", "イラク戦争", "アフガニスタン紛争", "イラン・イラク戦争"], answer: "湾岸戦争" },
+  { type: "input", text: "1992年、自衛隊が国連平和維持活動に参加することが可能になった法律は「〇〇〇協力法」？\n※アルファベット大文字3文字", answers: ["PKO", "ＰＫＯ"] },
+  { type: "choice", text: "1999年、新ガイドライン改定に伴い、自衛隊が日本周辺で後方支援活動が可能になった法律は？", options: ["周辺事態法", "テロ対策特別措置法", "イラク復興支援特別措置法", "有事法制"], answer: "周辺事態法" },
+  { type: "input", text: "2014年、第二次安倍内閣がこれまで認めていなかった「〇〇〇自衛権」の行使を一部容認する閣議決定をした。\n※漢字3文字", answers: ["集団的"] },
+  
+  // 演習問題・用語
+  { type: "choice", text: "日本の安全保障をめぐる制度や政策についての記述として正しいものは？", options: ["国家安全保障会議を内閣に設置している。", "自衛隊の最高指揮権は防衛大臣が有する。", "2015年の法整備により、他国防衛のみを目的とする武力行使が全面的に認められた。", "自衛隊のイラクへの派遣は、PKO協力法に基づき行われた。"], answer: "国家安全保障会議を内閣に設置している。" },
+  { type: "input", text: "「他国から受けた武力攻撃に対し、攻撃を受けた当事国が自国の防衛のために反撃する権利」を「〇〇〇自衛権」という？\n※漢字3文字", answers: ["個別的"] },
+  { type: "choice", text: "「男性は仕事、女性は家事・育児」というような、性別によって社会的な役割を規定する固定観念を何という？", options: ["ジェンダー", "セクシュアリティ", "フェミニズム", "ダイバーシティ"], answer: "ジェンダー" },
+  { type: "input", text: "一定の個人的事柄について、公権力から干渉されることなく自分で決定する権利を「〇〇〇〇権」という？\n※漢字4文字", answers: ["自己決定"] },
+  { type: "choice", text: "日本の裁判所において、プライバシーの権利や環境権など、憲法に明文の規定がない「新しい人権」の根拠とされている条文は第何条？", options: ["第13条", "第9条", "第14条", "第25条"], answer: "第13条" },
+  { type: "choice", text: "日本国憲法が保障する基本的人権の分類で、人間に値する生活を保障するための積極的な施策を要求する権利は？", options: ["社会権", "自由権", "参政権", "請求権"], answer: "社会権" }
+];
+
+let questions = [];
+let currentQuestionIndex = 0;
+let score = 0;
+let isAnimating = false;
+
+function startGame() {
+  // 問題配列をシャッフル
+  questions = [...quizData].sort(() => Math.random() - 0.5);
+  currentQuestionIndex = 0;
+  score = 0;
+  
+  document.getElementById('title-screen').classList.remove('active');
+  document.getElementById('result-screen').classList.remove('active');
+  document.getElementById('quiz-screen').classList.add('active');
+  
+  showQuestion();
+}
+
+function showQuestion() {
+  isAnimating = false;
+  const q = questions[currentQuestionIndex];
+  
+  // UIの更新
+  const progress = (currentQuestionIndex / questions.length) * 100;
+  document.getElementById('progress-bar').style.width = progress + '%';
+  document.getElementById('q-number').innerText = `第 ${currentQuestionIndex + 1} 問 / 全 ${questions.length} 問`;
+  document.getElementById('score-display').innerText = `スコア: ${score}`;
+  document.getElementById('question-text').innerText = q.text;
+  
+  const optCont = document.getElementById('options-container');
+  const inpCont = document.getElementById('input-container');
+  optCont.innerHTML = '';
+  optCont.style.display = 'none';
+  inpCont.style.display = 'none';
+  document.getElementById('answer-input').value = '';
+  
+  if (q.type === 'choice') {
+    optCont.style.display = 'block';
+    const options = [...q.options].sort(() => Math.random() - 0.5);
+    options.forEach(opt => {
+      const btn = document.createElement('button');
+      btn.className = 'btn option-btn';
+      btn.innerText = opt;
+      btn.onclick = () => checkAnswer(opt, q.answer);
+      optCont.appendChild(btn);
+    });
+  } else if (q.type === 'input') {
+    inpCont.style.display = 'block';
+    document.getElementById('answer-input').focus();
+  }
+}
+
+function submitInput() {
+  const inputVal = document.getElementById('answer-input').value.trim();
+  if (inputVal === '' || isAnimating) return;
+  const q = questions[currentQuestionIndex];
+  checkAnswer(inputVal, q.answers);
+}
+
+// Enterキーでの回答送信
+document.getElementById('answer-input').addEventListener('keypress', function(e) {
+  if (e.key === 'Enter') {
+    submitInput();
+  }
+});
+
+function checkAnswer(userAnswer, correctAnswers) {
+  if (isAnimating) return;
+  isAnimating = true;
+  
+  const isCorrect = Array.isArray(correctAnswers) 
+    ? correctAnswers.includes(userAnswer) 
+    : userAnswer === correctAnswers;
+    
+  if (isCorrect) score++;
+  showFeedback(isCorrect, correctAnswers);
+}
+
+function showFeedback(isCorrect, correctAnswers) {
+  const overlay = document.getElementById('feedback-overlay');
+  const icon = document.getElementById('feedback-icon');
+  const msg = document.getElementById('feedback-message');
+  const ansDisp = document.getElementById('correct-answer-display');
+  
+  overlay.style.display = 'flex';
+  
+  // アニメーションのリセットと適用
+  icon.classList.remove('pop');
+  void icon.offsetWidth; 
+  icon.classList.add('pop');
+  
+  if (isCorrect) {
+    icon.innerText = '⭕️';
+    icon.className = 'correct pop';
+    msg.innerText = '正解！';
+    msg.className = 'correct';
+    ansDisp.innerText = '';
+  } else {
+    icon.innerText = '❌';
+    icon.className = 'incorrect pop';
+    msg.innerText = '不正解...';
+    msg.className = 'incorrect';
+    
+    const ansText = Array.isArray(correctAnswers) ? correctAnswers[0] : correctAnswers;
+    ansDisp.innerText = `正解は: 「${ansText}」`;
+  }
+  
+  // 待機時間（正解なら早め、不正解なら少し長く答えを見せる）
+  const delay = isCorrect ? 1000 : 2200;
+  
+  setTimeout(() => {
+    overlay.style.display = 'none';
+    currentQuestionIndex++;
+    if (currentQuestionIndex < questions.length) {
+      showQuestion();
+    } else {
+      showResult();
+    }
+  }, delay);
+}
+
+function showResult() {
+  document.getElementById('quiz-screen').classList.remove('active');
+  document.getElementById('result-screen').classList.add('active');
+  
+  document.getElementById('final-score').innerText = `${score} / ${questions.length}`;
+  
+  const percentage = (score / questions.length) * 100;
+  let comment = '';
+  if (percentage === 100) comment = '🐖 パーフェクト！ときちゃんマスターです！';
+  else if (percentage >= 80) comment = '😅 優秀です！とてもよく理解できています！';
+  else if (percentage >= 60) comment = '👍 合格点！苦手なところを復習してさらに上を目指そう！';
+  else comment = '💪 もう一度プリントを見直して、再チャレンジしよう！';
+  
+  document.getElementById('result-comment').innerText = comment;
+}
+</script>
+</body>
+</html>
